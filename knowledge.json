@@ -3,28 +3,28 @@
     {
       "id": "rule-nd30-quochieu",
       "category": "Định dạng",
-      "source": "Nghị định 30/2020/NĐ-CP",
+      "source": "Nghị định 250/2026/NĐ-CP",
       "content": "Quốc hiệu 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM' viết in hoa đứng, đậm. Tiêu ngữ 'Độc lập - Tự do - Hạnh phúc' viết chữ đứng, đậm, có các gạch nối giữa cụm từ và có gạch chân nét liền dài bằng độ dài tiêu ngữ.",
       "createdAt": "2026-05-27T10:00:00.000Z"
     },
     {
       "id": "rule-nd30-font",
       "category": "Định dạng",
-      "source": "Nghị định 30/2020/NĐ-CP",
+      "source": "Nghị định 250/2026/NĐ-CP",
       "content": "Phông chữ chuẩn cho toàn bộ văn bản hành chính là 'Times New Roman' Unicode bộ mã dựng sẵn. Cỡ chữ trình bày nội dung từ cỡ 13pt đến 14pt đứng.",
       "createdAt": "2026-05-27T10:01:00.000Z"
     },
     {
       "id": "rule-nd30-margin",
       "category": "Định dạng",
-      "source": "Nghị định 30/2020/NĐ-CP",
+      "source": "Nghị định 250/2026/NĐ-CP",
       "content": "Căn lề trang A4 chuẩn: lề trái từ 3.0cm đến 3.5cm, lề phải từ 1.5cm đến 2.0cm, lề trên và lề dưới từ 2.0cm đến 2.5cm.",
       "createdAt": "2026-05-27T10:02:00.000Z"
     },
     {
       "id": "rule-nd30-spacing",
       "category": "Văn phong",
-      "source": "Nghị định 30/2020/NĐ-CP",
+      "source": "Nghị định 250/2026/NĐ-CP",
       "content": "Thụt lề đoạn văn mặc định cho toàn bộ phần văn bản hành chính là 1.0cm đến 1.25cm. Giãn dòng từ 1.15 đến 1.5. Căn lề đều cả hai bên (Justify).",
       "createdAt": "2026-05-27T10:03:00.000Z"
     },
@@ -41,6 +41,20 @@
       "source": "Nghị định 150/2025/NĐ-CP",
       "content": "Chữ ký số cơ quan hành chính điện tử là hình ảnh con dấu đỏ và chữ ký tay màu xanh trên nền trong suốt (PNG), đặt phía trên lề phải, căn chỉnh không lệch dòng, đại diện ủy quyền pháp lý.",
       "createdAt": "2026-05-27T10:05:00.000Z"
+    },
+    {
+      "id": "default-1",
+      "category": "Quy chuẩn tổ chức bộ máy",
+      "source": "Hệ thống cơ bản",
+      "content": "Cấp xã có các phòng chuyên môn và đơn vị sự nghiệp trực thuộc (Văn phòng HĐND và UBND, Phòng Kinh tế, Phòng Văn hóa - Xã hội, Trung tâm Phục vụ hành chính công, Trung tâm Dịch vụ tổng hợp - Đơn vị sự nghiệp).",
+      "createdAt": "2026-07-06T01:12:57.495Z"
+    },
+    {
+      "id": "default-2",
+      "category": "Quy chuẩn tổ chức đảng",
+      "source": "Hệ thống cơ bản",
+      "content": "Đảng ủy UBND xã là tổ chức đảng trực thuộc Đảng ủy xã (Đảng bộ xã).",
+      "createdAt": "2026-07-06T01:12:57.496Z"
     }
   ]
 }

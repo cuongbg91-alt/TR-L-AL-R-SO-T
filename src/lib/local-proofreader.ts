@@ -158,7 +158,7 @@ export function runLocalProofreader(text: string, mode: string, learnedRules: an
     }
   });
 
-  // 3. Quy chuẩn ngày tháng năm cực kỳ khắt khe của Nghị định 30/2020/NĐ-CP:
+  // 3. Quy chuẩn ngày tháng năm cực kỳ khắt khe của Nghị định 250/2026/NĐ-CP:
   const daySingleDigitMatch = text.match(/ngày\s+([1-9])\s+tháng/gi);
   if (daySingleDigitMatch) {
     daySingleDigitMatch.forEach(m => {

@@ -17,11 +17,15 @@ import {
 
 interface ErrorItem {
   id?: string;
+  timestamp?: number;
+
+
+
   text: string;
   error: string;
   suggestion: string;
   type: string;
-  timestamp?: number;
+
 }
 
 interface ErrorViewProps {
@@ -73,7 +77,7 @@ export default function ErrorView({
 
   const predefinedSources = [
     { name: "Nghị định 150/2025/NĐ-CP", desc: "Quy chế mới về hồ sơ điện tử, kết nối chia sẻ dữ liệu số & định danh văn bản trực tuyến" },
-    { name: "Nghị định 30/2020/NĐ-CP", desc: "Quy chuẩn văn bản hành chính nhà nước, font, lề dãn khoảng cách" },
+    { name: "Nghị định 250/2026/NĐ-CP", desc: "Quy chuẩn văn bản hành chính nhà nước, font, lề dãn khoảng cách" },
     { name: "Hướng dẫn 05-HD/VPTW, ngày 27/5/2026", desc: "Quy thế trình bày văn bản Đảng cao cấp (thay thế HD 36-HD/VPTW mới nhất), tiêu đề và phông chữ" }
   ];
 

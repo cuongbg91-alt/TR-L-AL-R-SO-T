@@ -11,8 +11,8 @@ interface ToolbarProps {
 
 export default function Toolbar({ onUpload, onDownload, onSetMode, currentMode, onPasteClick }: ToolbarProps) {
   const modes = [
-    { id: "nd30-report", label: "Báo cáo NĐ 30", icon: <ScrollText className="w-4 h-4 mr-2" /> },
-    { id: "nd30-decision", label: "Quyết định NĐ 30", icon: <CheckSquare className="w-4 h-4 mr-2" /> },
+    { id: "nd30-report", label: "Báo cáo NĐ 250", icon: <ScrollText className="w-4 h-4 mr-2" /> },
+    { id: "nd30-decision", label: "Quyết định NĐ 250", icon: <CheckSquare className="w-4 h-4 mr-2" /> },
     { id: "hd05", label: "Văn bản đảng HD 05/2026", icon: <ShieldCheck className="w-4 h-4 mr-2" /> },
   ];
 

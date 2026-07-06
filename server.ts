@@ -18,8 +18,39 @@ const TMP_KNOWLEDGE_PATH = "/tmp/knowledge.json";
 
 let memoryKnowledge: any = null;
 
+const DEFAULT_RULES = [
+  {
+    id: "default-1",
+    category: "Quy chuẩn tổ chức bộ máy",
+    source: "Hệ thống cơ bản",
+    content: "Cấp xã có các phòng chuyên môn và đơn vị sự nghiệp trực thuộc (Văn phòng HĐND và UBND, Phòng Kinh tế, Phòng Văn hóa - Xã hội, Trung tâm Phục vụ hành chính công, Trung tâm Dịch vụ tổng hợp - Đơn vị sự nghiệp).",
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: "default-2",
+    category: "Quy chuẩn tổ chức đảng",
+    source: "Hệ thống cơ bản",
+    content: "Đảng ủy UBND xã là tổ chức đảng trực thuộc Đảng ủy xã (Đảng bộ xã).",
+    createdAt: new Date().toISOString()
+  }
+];
+
 async function ensureKnowledgeFile() {
   if (memoryKnowledge) return;
+
+  const injectDefaultRules = async (knowledge: any) => {
+    if (!knowledge.learnedRules) knowledge.learnedRules = [];
+    let changed = false;
+    for (const rule of DEFAULT_RULES) {
+      if (!knowledge.learnedRules.find((r: any) => r.id === rule.id)) {
+        knowledge.learnedRules.push(rule);
+        changed = true;
+      }
+    }
+    if (changed) {
+      await saveKnowledgeFile(knowledge);
+    }
+  };
 
   // Thử đọc từ gốc
   try {
@@ -27,6 +58,7 @@ async function ensureKnowledgeFile() {
     if (data.trim()) {
       memoryKnowledge = JSON.parse(data);
       console.log("Successfully loaded knowledge from default root path.");
+      await injectDefaultRules(memoryKnowledge);
       return;
     }
   } catch {
@@ -36,6 +68,7 @@ async function ensureKnowledgeFile() {
       if (data.trim()) {
         memoryKnowledge = JSON.parse(data);
         console.log("Successfully loaded knowledge from /tmp backup path.");
+        await injectDefaultRules(memoryKnowledge);
         return;
       }
     } catch {
@@ -43,7 +76,7 @@ async function ensureKnowledgeFile() {
     }
   }
 
-  memoryKnowledge = { learnedRules: [] };
+  memoryKnowledge = { learnedRules: [...DEFAULT_RULES] };
   
   // Thử ghi khởi tạo vào root
   try {
@@ -144,7 +177,7 @@ function parseRobustJsonArray(text: string): any[] {
     if (Array.isArray(parsed)) return parsed;
     if (parsed && typeof parsed === "object") return [parsed];
   } catch (err) {
-    console.warn("JSON.parse trực tiếp thất bại, đang chuyển sang các bộ lọc phục hồi...", err);
+    // Không in cảnh báo lớn để tránh làm rác log, bộ lọc phục hồi sẽ xử lý
   }
 
   // 2. Trích xuất tất cả các khối {...} bằng Regex nhiều dòng
@@ -183,6 +216,24 @@ function parseRobustJsonArray(text: string): any[] {
     if (repaired.endsWith(",")) {
       repaired = repaired.substring(0, repaired.length - 1);
     }
+    
+    // Sửa lỗi unclosed string (nếu tổng số lượng quote không escaped là số lẻ)
+    let unescapedQuoteCount = 0;
+    for (let i = 0; i < repaired.length; i++) {
+      if (repaired[i] === '"') {
+        let isEscaped = false;
+        let j = i - 1;
+        while (j >= 0 && repaired[j] === '\\') {
+          isEscaped = !isEscaped;
+          j--;
+        }
+        if (!isEscaped) unescapedQuoteCount++;
+      }
+    }
+    if (unescapedQuoteCount % 2 !== 0) {
+      repaired += '"';
+    }
+
     let openBraces = (repaired.match(/\{/g) || []).length;
     let closeBraces = (repaired.match(/\}/g) || []).length;
     let openBrackets = (repaired.match(/\[/g) || []).length;
@@ -236,8 +287,6 @@ async function generateContentWithRetryAndFallback(prompt: string): Promise<stri
 
   const modelsToTry = [
     "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-1.5-flash-latest",
   ];
   let lastError: any = null;
 
@@ -272,7 +321,7 @@ async function generateContentWithRetryAndFallback(prompt: string): Promise<stri
                   },
                   type: {
                     type: Type.STRING,
-                    description: "Loại lỗi (ví dụ: chính tả, viết hoa, văn phong, nghị định 30, hướng dẫn 36, quy chuẩn)."
+                    description: "Loại lỗi (ví dụ: chính tả, viết hoa, văn phong, nghị định 250/2026/NĐ-CP, hướng dẫn 36, quy chuẩn)."
                   }
                 },
                 required: ["text", "error", "suggestion", "type"]
@@ -309,13 +358,9 @@ async function generateContentWithRetryAndFallback(prompt: string): Promise<stri
           }
         }
         
-        // Ghi nhận cảnh báo lỗi nhẹ nhàng, không in toàn bộ stack trace JSON cồng kềnh
-        const shortMsg = err.message ? (err.message.substring(0, 150) + "...") : err;
-        console.warn(`[Gemini Fallback Window] Gọi mô hình ${modelName} gặp sự cố (Mã lỗi: ${statusCode || "unknown"}). Chi tiết: ${shortMsg}`);
-
-        // Đối với lỗi 500 hoặc 503 hoặc 429 quá tải: chuyển ngay sang mô hình dự phòng tiếp theo
+        // Đối với lỗi 500 hoặc 503 hoặc 429 quá tải: thử lại
         if (statusCode === 500 || statusCode === 503) {
-          break;
+           // Do nothing, let it retry below
         }
 
         if (statusCode === 429) {
@@ -595,7 +640,7 @@ app.post("/api/proofread", async (req, res) => {
         NHIỆM VỤ: Rà soát văn bản và trả về JSON Array các lỗi.
         
         QUY ĐỊNH PHÁP LÝ & KỸ THUẬT:
-        - Chế độ: ${mode} (Tập trung rà soát theo Nghị định 30/2020/NĐ-CP cho khối Cơ quan Nhà nước hoặc Hướng dẫn 05-HD/VPTW (ban hành ngày 27/5/2026, thay thế hoàn toàn Hướng dẫn 36-HD/VPTW) cho khối Văn phòng Đảng; đồng thời tuân thủ các quy tắc hiện đại tuyệt đối của Nghị định 150/2025/NĐ-CP về định dạng, liên thông dữ liệu, hồ sơ điện tử và ký số công vụ).
+        - Chế độ: ${mode} (Tập trung rà soát theo Nghị định 250/2026/NĐ-CP cho khối Cơ quan Nhà nước hoặc Hướng dẫn 05-HD/VPTW (ban hành ngày 27/5/2026, thay thế hoàn toàn Hướng dẫn 36-HD/VPTW) cho khối Văn phòng Đảng; đồng thời tuân thủ các quy tắc hiện đại tuyệt đối của Nghị định 150/2025/NĐ-CP về định dạng, liên thông dữ liệu, hồ sơ điện tử và ký số công vụ).
         - Chính tả/Ngữ pháp: Sửa lỗi chính tả, sai chính tả địa danh, lỗi viết hoa sai quy chuẩn.
         - Văn phong: Mang tính trang trọng, rõ nghĩa, hành chính công vụ thuần túy, tuyệt đối không dùng ngôn ngữ suồng sã.
         - Hệ thống kiến thức tự học cập nhật từ người dùng chủ trì:
@@ -615,8 +660,8 @@ app.post("/api/proofread", async (req, res) => {
       return parseRobustJsonArray(responseText);
     };
 
-    // Chia nhỏ văn bản thành các đoạn lớn (khoảng 15000 ký tự) để giảm số lượng request
-    const chunkSize = 15000;
+    // Chia nhỏ văn bản thành các đoạn lớn (khoảng 10000 ký tự) để giảm số lượng request
+    const chunkSize = 10000;
     const chunks: string[] = [];
     let currentPos = 0;
 
@@ -642,37 +687,73 @@ app.post("/api/proofread", async (req, res) => {
     res.setHeader("Connection", "keep-alive");
     res.setHeader("X-Accel-Buffering", "no");
 
-    // Xử lý tuần tự thay vì song song để tránh lỗi 429
+    // Xử lý song song với concurrency = 2 để tăng tốc độ trả kết quả
     let totalErrorsCount = 0;
     let lastChunkError: any = null;
+    let isOfflineFallbackActive = false;
+    
+    const maxConcurrency = 2;
+    let activePromises: Promise<void>[] = [];
+    
     for (const chunk of chunks) {
-      try {
-        const result = await processChunk(chunk);
-        if (Array.isArray(result)) {
-          totalErrorsCount += result.length;
-          res.write(`data: ${JSON.stringify({ type: "chunk_result", errors: result })}\n\n`);
+      const promise = (async () => {
+        try {
+          if (isOfflineFallbackActive) {
+            // Trực tiếp dùng bộ lọc ngoại tuyến nếu đã xác định API không khả dụng
+            const offlineResult = performOfflineProofreadFallback(chunk, mode);
+            if (offlineResult.length > 0) {
+              totalErrorsCount += offlineResult.length;
+              res.write(`data: ${JSON.stringify({ type: "chunk_result", errors: offlineResult })}\n\n`);
+            }
+            return;
+          }
+
+          const result = await processChunk(chunk);
+          if (Array.isArray(result)) {
+            totalErrorsCount += result.length;
+            res.write(`data: ${JSON.stringify({ type: "chunk_result", errors: result })}\n\n`);
+          }
+        } catch (chunkError: any) {
+          lastChunkError = chunkError;
+          const statusCode = chunkError.status || chunkError.statusCode || chunkError.error?.code;
+          
+          if (!isOfflineFallbackActive) {
+            isOfflineFallbackActive = true;
+            console.warn("Chuyển sang chế độ rà soát ngoại tuyến (Offline Fallback) do lỗi kết nối/API...");
+            res.write(`data: ${JSON.stringify({ 
+              type: "warning", 
+              message: statusCode === 429 ? 
+                "Hệ thống AI đang quá tải. Đã tự động chuyển sang tính năng rà soát ngoại tuyến cơ bản." : 
+                "Lỗi kết nối AI. Đã tự động chuyển sang tính năng rà soát ngoại tuyến cơ bản."
+            })}\n\n`);
+          }
+          
+          // Rà soát lại chunk hiện tại bằng offline mode
+          const offlineResult = performOfflineProofreadFallback(chunk, mode);
+          if (offlineResult.length > 0) {
+            totalErrorsCount += offlineResult.length;
+            res.write(`data: ${JSON.stringify({ type: "chunk_result", errors: offlineResult })}\n\n`);
+          }
         }
-      } catch (chunkError: any) {
-        console.error("Error processing chunk:", chunkError);
-        lastChunkError = chunkError;
-        
-        const statusCode = chunkError.status || chunkError.statusCode || chunkError.error?.code;
-        if (statusCode === 429) {
-          res.write(`data: ${JSON.stringify({ 
-            type: "warning", 
-            message: "Giới hạn yêu cầu đã hết (API Quota limit). Vui lòng đợi một lát rồi thử rà soát lại một lần nữa." 
-          })}\n\n`);
-          break; // Đổ bể do hết quota, không xử lý tiếp để tránh quá tải
-        }
-        
-        res.write(`data: ${JSON.stringify({ 
-          type: "warning", 
-          message: `Lỗi khi xử lý một phần văn bản: ${chunkError.message || "Đã xảy ra lỗi không xác định"}` 
-        })}\n\n`);
+      })();
+      
+      activePromises.push(promise);
+      
+      if (activePromises.length >= maxConcurrency) {
+        await Promise.race(activePromises);
+        activePromises = activePromises.filter(p => {
+          let isPending = true;
+          p.then(() => isPending = false).catch(() => isPending = false);
+          return isPending;
+        });
       }
     }
+    
+    if (activePromises.length > 0) {
+      await Promise.all(activePromises);
+    }
 
-    if (totalErrorsCount === 0 && lastChunkError) {
+    if (totalErrorsCount === 0 && lastChunkError && !isOfflineFallbackActive) {
       throw lastChunkError;
     }
     
@@ -695,8 +776,6 @@ async function generateContentForLearning(prompt: string): Promise<string> {
 
   const modelsToTry = [
     "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-1.5-flash-latest",
   ];
   let lastError: any = null;
 
@@ -885,7 +964,7 @@ app.post("/api/analyze-and-learn", async (req, res) => {
     let parsedRules: any[] = [];
     try {
       const prompt = `
-        Bạn là một AI chuyên gia huấn luyện hành chính công vụ Việt Nam chuyên sâu về Hướng dẫn 05-HD/VPTW ngày 27/5/2026 (đã thay thế Hướng dẫn 36), Nghị định 30, Nghị định 150/2025/NĐ-CP.
+        Bạn là một AI chuyên gia huấn luyện hành chính công vụ Việt Nam chuyên sâu về Hướng dẫn 05-HD/VPTW ngày 27/5/2026 (đã thay thế Hướng dẫn 36), Nghị định 250/2026/NĐ-CP, Nghị định 150/2025/NĐ-CP.
         Hãy phân tích nguồn quy chuẩn tài liệu: "${source}"
         Hãy đúc kết ra đúng 2 đến 3 quy tắc thiết thực về mặt Định dạng (font chữ Times New Roman, độ thụt đầu dòng lề lùi dòng lề chữ, giãn dòng giãn khoảng cách spacing, cách gõ phím tab) hoặc chính tả quy định viết hoa, cấu trúc định dạng văn bản hành chính điện tử của nguồn này.
         Các quy luật cần rất súc tích, thực tiễn có tính áp dụng cực kỳ cao để rà soát văn bản bằng AI ở các lần sau.
@@ -988,6 +1067,67 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
   }
   next(err);
 });
+
+function performOfflineProofreadFallback(text: string, mode: string): any[] {
+  const errors: any[] = [];
+  let match;
+
+  // 1. Khoảng trắng thừa (2 dấu cách trở lên)
+  const doubleSpaceRegex = / {2,}/g;
+  while ((match = doubleSpaceRegex.exec(text)) !== null) {
+    if (match.index > 0 && text[match.index - 1] !== '\n') {
+      errors.push({
+        text: match[0],
+        error: "Khoảng trắng thừa",
+        suggestion: " ",
+        type: "format"
+      });
+    }
+  }
+
+  // 2. Dấu câu liền chữ (thiếu dấu cách)
+  const punctuationSpaceRegex = /([.,;:?!])([a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ])/g;
+  while ((match = punctuationSpaceRegex.exec(text)) !== null) {
+    errors.push({
+      text: match[0],
+      error: "Thiếu khoảng trắng sau dấu câu",
+      suggestion: `${match[1]} ${match[2]}`,
+      type: "format"
+    });
+  }
+
+  // 3. Khoảng trắng trước dấu câu
+  const spaceBeforePunctuationRegex = / ([.,;:?!])/g;
+  while ((match = spaceBeforePunctuationRegex.exec(text)) !== null) {
+    errors.push({
+      text: match[0],
+      error: "Khoảng trắng thừa trước dấu câu",
+      suggestion: match[1],
+      type: "format"
+    });
+  }
+
+  // 4. Viết hoa đầu câu
+  const lowerAfterPeriodRegex = /([.?!]\s+)([a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ])/g;
+  while ((match = lowerAfterPeriodRegex.exec(text)) !== null) {
+    errors.push({
+      text: match[0],
+      error: "Chưa viết hoa đầu câu",
+      suggestion: match[1] + match[2].toUpperCase(),
+      type: "grammar"
+    });
+  }
+
+  // Loại bỏ các lỗi trùng lặp text
+  const uniqueErrors = errors.filter((v, i, a) => a.findIndex(t => (t.text === v.text)) === i);
+  
+  // Gắn id ngẫu nhiên cho mỗi lỗi
+  uniqueErrors.forEach(err => {
+    err.id = Math.random().toString(36).substring(2, 9);
+  });
+  
+  return uniqueErrors;
+}
 
 async function startServer() {
   await ensureKnowledgeFile();

@@ -599,7 +599,7 @@ export default function App() {
 
             <div className="flex-1 min-h-0 flex flex-col mb-4">
               <p className="text-xs text-slate-500 mb-3 leading-relaxed">
-                Nhập văn bản của bạn dưới đây. AI sẽ rà soát và đánh dấu trực quan các lỗi về chính tả, cách viết hoa, văn phong, quy chuẩn Nghị định 30 hoặc Hướng dẫn 05-HD/VPTW ngay lập tức.
+                Nhập văn bản của bạn dưới đây. AI sẽ rà soát và đánh dấu trực quan các lỗi về chính tả, cách viết hoa, văn phong, quy chuẩn Nghị định 250/2026/NĐ-CP hoặc Hướng dẫn 05-HD/VPTW ngay lập tức.
               </p>
               
               <div className="flex justify-end mb-2">

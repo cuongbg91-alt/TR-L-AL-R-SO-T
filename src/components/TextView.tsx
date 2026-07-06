@@ -1,6 +1,8 @@
 import React, { useRef, useEffect, useMemo, useState } from "react";
 
 interface ErrorItem {
+  id?: string;
+  timestamp?: number;
   text: string;
   error: string;
   suggestion: string;
@@ -47,6 +49,13 @@ function formatSpecialHeadersHTML(html: string, mode: string): string {
         const matchTieuNgu = noTone.includes("doc lap") && noTone.includes("tu do") && noTone.includes("hanh phuc");
         if (matchQuocHieu || matchTieuNgu) {
           shouldKeepOnSingleLine = true;
+          (el as HTMLElement).style.setProperty("text-align", "center", "important");
+          (el as HTMLElement).style.setProperty("display", "block", "important");
+          (el as HTMLElement).style.setProperty("width", "100%", "important");
+          const parent = el.closest('p, div, h1, h2, h3, h4, h5, h6, td, th');
+          if (parent) {
+            (parent as HTMLElement).style.setProperty("text-align", "center", "important");
+          }
         }
       } else if (mode === "hd05") {
         const matchDangCS = noTone.includes("dang cong san viet nam");
@@ -62,9 +71,17 @@ function formatSpecialHeadersHTML(html: string, mode: string): string {
           shouldKeepOnSingleLine = true;
         }
 
-        if (matchDangCS && !el.innerHTML.includes('dang-cs-underline')) {
-          el.innerHTML = `<span class="dang-cs-underline" style="display: inline-block; border-bottom: 1px solid black; padding-bottom: 2px;">${el.innerHTML}</span>`;
+        if (matchDangCS) {
+          if (!el.innerHTML.includes('dang-cs-underline')) {
+            el.innerHTML = `<span class="dang-cs-underline" style="display: inline-block; border-bottom: 1px solid black; padding-bottom: 2px;">${el.innerHTML}</span>`;
+          }
           (el as HTMLElement).style.setProperty("text-align", "center", "important");
+          (el as HTMLElement).style.setProperty("display", "block", "important");
+          (el as HTMLElement).style.setProperty("width", "100%", "important");
+          const parent = el.closest('p, div, h1, h2, h3, h4, h5, h6, td, th');
+          if (parent) {
+            (parent as HTMLElement).style.setProperty("text-align", "center", "important");
+          }
         }
       }
       
@@ -372,17 +389,15 @@ export default function TextView({ htmlContent, errors, highlightedError, orient
   return (
     <div className="flex-1 flex flex-col bg-[#cbd5e1] overflow-hidden relative">
       {isChecking && (
-        <div className="absolute inset-0 z-50 bg-slate-900/10 backdrop-blur-[2px] flex items-center justify-center animate-fade-in transition-all">
-          <div className="bg-white px-6 py-4 rounded-xl shadow-2xl flex flex-col items-center gap-3 border border-slate-200/50">
-            <div className="flex gap-1.5">
-              <div className="w-2.5 h-2.5 bg-brand-primary rounded-full animate-bounce [animation-delay:-0.3s]"></div>
-              <div className="w-2.5 h-2.5 bg-brand-primary rounded-full animate-bounce [animation-delay:-0.15s]"></div>
-              <div className="w-2.5 h-2.5 bg-brand-primary rounded-full animate-bounce"></div>
-            </div>
-            <p className="text-[13px] font-bold text-brand-primary animate-pulse tracking-wide">
-              Đang rà quét và phân tích chuẩn...
-            </p>
+        <div className="absolute top-0 left-0 right-0 z-40 bg-brand-primary text-white px-4 py-2 flex items-center justify-center gap-3 shadow-md animate-slide-down">
+          <div className="flex gap-1">
+            <div className="w-1.5 h-1.5 bg-white rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+            <div className="w-1.5 h-1.5 bg-white rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+            <div className="w-1.5 h-1.5 bg-white rounded-full animate-bounce"></div>
           </div>
+          <p className="text-[12px] font-medium tracking-wide">
+            Hệ thống đang rà soát và đánh dấu lỗi tự động...
+          </p>
         </div>
       )}
       <div className="flex-1 overflow-auto p-12 flex justify-center shadow-inner animate-fade-in">
